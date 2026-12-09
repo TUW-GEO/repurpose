@@ -165,6 +165,12 @@ class ProgressParallel(Parallel):
 
 def configure_worker_logger(log_queue, log_level, name):
     worker_logger = logging.getLogger(name)
+    # Reused workers keep the handler of an earlier call, whose queue manager is
+    # gone by now (BrokenPipeError), so replace it by the queue of this call.
+    for handler in [h for h in worker_logger.handlers
+                    if isinstance(h, QueueHandler)]:
+        worker_logger.removeHandler(handler)
+        handler.close()
     if not worker_logger.hasHandlers():
         h = QueueHandler(log_queue)
         worker_logger.addHandler(h)
@@ -372,6 +378,7 @@ def parallel_process(
             q = None
             log_level = None
             listener = None
+            m = None
 
         n = 1 if backend == 'loky' else None
         with parallel_config(backend=backend, inner_max_num_threads=n):
@@ -396,6 +403,10 @@ def parallel_process(
 
         if listener is not None:
             listener.stop()
+
+        if m is not None:
+            # don't leave the manager process around until it is collected
+            m.shutdown()
 
     if logger is not None:
         if verbose:

@@ -4,7 +4,7 @@ Changelog
 
 Unreleased changes in master branch
 ===================================
--
+- Fixed logging from reused worker processes in ``parallel_process``, which raised ``BrokenPipeError`` after the first call because the workers kept the queue handler of the previous call
 
 Version 0.13.4
 ==============
