@@ -1,18 +1,18 @@
 # This workflow will install Python dependencies and run tests on
 # windows and linux systems with a variety of Python versions
-
+ 
 # For more information see:
 # https://help.github.com/actions/language-and-framework-guides/using-python-with-github-actions
-
+ 
 name: CI/CD
-
+ 
 on:
   push:
   pull_request:
   workflow_dispatch:
   schedule:
     - cron: '0 0 * * *'  # nightly build
-
+ 
 jobs:
   build:
     name: py${{ matrix.python-version }} @ ${{ matrix.os }}
@@ -80,15 +80,14 @@ jobs:
           COVERALLS_FLAG_NAME: ${{ matrix.python-version }}
           COVERALLS_PARALLEL: true
       - name: Create wheel and dist package
+        # pure python package: build sdist and wheel only once. Building the
+        # same wheel in every job and merging the artifacts corrupts it
+        # (PyPI then rejects it with "ZIP archive not accepted: Trailing data").
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
         shell: bash -l {0}
         run: |
-          pip install setuptools_scm twine
-          if [ ${{ matrix.os }} == "ubuntu-latest" ]
-          then
-            # build dist on linux
-            python setup.py sdist --dist-dir artifacts/dist
-          fi
-          pip install wheel
+          pip install setuptools_scm twine wheel
+          python setup.py sdist --dist-dir artifacts/dist
           python setup.py bdist_wheel --dist-dir artifacts/dist
           ls artifacts/dist
           twine check artifacts/dist/*
@@ -97,7 +96,7 @@ jobs:
         with:
           name: Artifacts-${{ matrix.python-version }}-${{ matrix.os }}
           path: artifacts/*
-
+ 
   coveralls:
     name: Submit Coveralls 👚
     needs: build
@@ -112,7 +111,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           COVERALLS_SERVICE_NAME: github-actions
-
+ 
   publish:
     name: Upload to PyPI 🚀
     if: startsWith(github.ref, 'refs/tags/v') && startsWith(github.repository, 'TUW-GEO')
