@@ -2,8 +2,8 @@
 Changelog
 =========
 
-Unreleased changes in master branch
-===================================
+Version 0.13.5
+==============
 - Added an overall progress bar to ``Img2Ts.calc()`` counting imgbuffer chunks processed, since the per-chunk reading/writing bars reset every chunk and give no sense of total progress
 - Fixed logging from reused worker processes in ``parallel_process``, which raised ``BrokenPipeError`` after the first call because the workers kept the queue handler of the previous call
 

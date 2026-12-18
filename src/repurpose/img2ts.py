@@ -669,14 +669,19 @@ class Img2Ts:
             os.path.join(self.outputpath, self.gridname), self.target_grid)
 
         # Overall progress, since the per-chunk bars below reset every chunk.
-        n_timestamps = len(self.imgin.tstamps_for_daterange(
-            self.startdate, self.enddate))
-        if self.imgbuffer == -1:
-            n_chunks = 1 if n_timestamps > 0 else 0
-        else:
-            n_chunks = len(range(0, n_timestamps, self.imgbuffer))
-        chunk_bar = tqdm(total=n_chunks, desc="Chunks", position=1,
-                         leave=True) if self.show_progress_bars else None
+        # Only compute the timestamp count when progress bars are shown, since
+        # tstamps_for_daterange can be expensive and is otherwise unused.
+        chunk_bar = None
+        if self.show_progress_bars:
+            n_timestamps = len(self.imgin.tstamps_for_daterange(
+                self.startdate, self.enddate))
+            if self.imgbuffer == -1:
+                # idx_chunks yields the full index exactly once
+                n_chunks = 1
+            else:
+                n_chunks = len(range(0, n_timestamps, self.imgbuffer))
+            chunk_bar = tqdm(total=n_chunks, desc="Chunks", position=1,
+                             leave=True)
 
         for img_stack_dict, timestamps in self.img_bulk():
             # =================================================================
