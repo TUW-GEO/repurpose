@@ -25,10 +25,24 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      # The official action (anomalyco/opencode/github) was removed upstream,
+      # OpenCode 2.x has no `opencode github run`, and https://opencode.ai/install
+      # no longer serves 1.19.x. Install the last working V1 CLI from npm instead.
+      - name: Install OpenCode 1.19.6
+        run: |
+          npm install --global opencode-ai@1.19.6
+          INSTALLED="$(opencode --version)"
+          echo "Installed opencode ${INSTALLED}"
+          case "${INSTALLED}" in
+            *1.19.6*) ;;
+            *) echo "::error::Expected opencode 1.19.6, got ${INSTALLED}"; exit 1 ;;
+          esac
+
       - name: Run OpenCode
-        # community drop-in for the removed anomalyco/opencode/github action (v1.9.2)
-        uses: hskksk/gh-actions/actions/opencode-github-run@e328dc0df64f887452b6584d5b28b63aadef021c
+        run: opencode github run
         env:
+          MODEL: tuw/main
+          USE_GITHUB_TOKEN: "false"
           TUW_API_KEY: ${{ secrets.TUW_API_KEY }}
           TUW_API_URL: ${{ secrets.TUW_API_URL }}
           OPENCODE_CONFIG_CONTENT: |
@@ -46,7 +60,3 @@ jobs:
                 }
               }
             }
-        with:
-          model: tuw/main
-          share: false
-          opencode-version: 1.19.6   # the version that worked in your last successful run
