@@ -12,6 +12,7 @@ import logging
 import pygeogrids.netcdf as grid2nc
 import pandas as pd
 from pygeobase.object_base import Image
+from tqdm import tqdm
 import warnings
 
 
@@ -222,7 +223,8 @@ class Img2Ts:
             other options are 'multiprocessing' and 'loky'
         show_progress_bars: bool, optional (default: False)
             Show tqdm progress bars for the image reading and the time series
-            writing steps.
+            writing steps, plus an overall bar counting imgbuffer chunks
+            processed.
         """
 
         self.backend = backend
@@ -666,6 +668,16 @@ class Img2Ts:
         grid2nc.save_grid(
             os.path.join(self.outputpath, self.gridname), self.target_grid)
 
+        # Overall progress, since the per-chunk bars below reset every chunk.
+        n_timestamps = len(self.imgin.tstamps_for_daterange(
+            self.startdate, self.enddate))
+        if self.imgbuffer == -1:
+            n_chunks = 1 if n_timestamps > 0 else 0
+        else:
+            n_chunks = len(range(0, n_timestamps, self.imgbuffer))
+        chunk_bar = tqdm(total=n_chunks, desc="Chunks", position=1,
+                         leave=True) if self.show_progress_bars else None
+
         for img_stack_dict, timestamps in self.img_bulk():
             # =================================================================
             logging.info(
@@ -787,6 +799,12 @@ class Img2Ts:
             logger = logging.getLogger('img2ts')
             logger.info(f"Chunk processed in "
                         f"{datetime.now() - start_time} Seconds")
+
+            if chunk_bar is not None:
+                chunk_bar.update()
+
+        if chunk_bar is not None:
+            chunk_bar.close()
 
     def img_bulk(self):
         """
